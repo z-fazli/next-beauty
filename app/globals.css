@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@layer base {
+  body {
+    /* background-color: #f1d7bb; */
+    background-color: #e6ccb2;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+    overflow-x: hidden;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    margin: 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ....Fonts.... */
+
+@font-face {
+  font-family: "Vazir-Medium";
+  src: url("../public/fonts/Vazir/Vazir-Medium.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Vazir-Bold";
+  src: url("../public/fonts/Vazir/Vazir-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Vazir-Thin";
+  src: url("../public/fonts/Vazir/Vazir-Thin.woff2") format("woff2");
+  font-weight: 100;
+}
+
+.container {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@utility container {
+  @apply mx-auto px-4 w-[90%] lg:px-2.5;
+}
+@theme {
+  --color-primary: #fff3b0;
+  --color-body: #e6ccb2;
+  --color-header: #b08968;
+  --color-header3: #f1d7bb;
+  --color-btn: #7f5539;
+  --color-btnLink1: #ddb892;
+  --color-mobileMenu: #ffedd8;
+
+  --font-Vazir-Bold: "Vazir-Bold";
+  --font-Vazir-Light: "Vazir-Light";
+  --font-Vazir-Medium: "Vazir-Medium";
+  --font-Vazir-Thin: "Vazir-Thin";
+  --tracking-tightest: -0.065em;
+}
+.nav-item {
+  @apply text-sm font-Vazir-Medium  py-3 border-b border-btnLink1 px-4;
+}
+.menu-item {
+  @apply font-Vazir-Bold;
+}
+.menu-footer {
+  @apply font-Vazir-Bold;
+}
+
+.footer {
+  position: relative;
+  min-height: 300px;
+  background-image: url("/images/footer-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  padding: 70px 20px;
+  color: white;
+  overflow: hidden;
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to right,
+    rgba(221, 184, 146, 0.85),
+    rgba(127, 85, 57, 0.85)
+  );
+}
+
+.footer-content {
+  position: relative;
+  z-index: 2;
+}
+
+
+/* ============== فونت‌ها ============== */
+@font-face {
+  font-family: "Vazir";
+  src: url("/fonts/Vazir-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazir";
+  src: url("/fonts/Vazir-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+
+/* ============== انیمیشن‌ها ============== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.2s ease-out;
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  -webkit-animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============== اسکرول‌بار سفارشی ============== */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 3px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* ============== Utility Classes ============== */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
