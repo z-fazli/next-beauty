@@ -26,7 +26,7 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'price' => 'float',
+    'price' => 'float',
     'sale_price' => 'float',
     'rating' => 'float',
     'stock' => 'integer',

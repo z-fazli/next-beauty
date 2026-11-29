@@ -1,14 +1,20 @@
 // components/admin/products/ProductsList.jsx
 "use client";
 
-import { useState, useEffect, useMemo, useCallback,useRef  } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import {
+  adminProductsAPI,
+  adminCategoriesAPI,
+  adminBrandsAPI,
+  getImageUrl,
+} from "@/lib/api";
 import Image from "next/image";
 import {
   products as initialProducts,
   categoryList,
 } from "@/components/data/product";
-import { useToast } from "@/context/ToastContext"; // ✅ جایگزین react-hot-toast
+import { useToast } from "@/context/ToastContext";
 import {
   MdAdd,
   MdImageNotSupported,
@@ -62,19 +68,17 @@ function RatingStars({ rating = 0, size = "text-base" }) {
   const hasHalf = rating - fullStars >= 0.5;
 
   for (let i = 0; i < fullStars; i++) {
-    stars.push(
-      <MdStar key={`f-${i}`} className={`${size} text-yellow-400`} />
-    );
+    stars.push(<MdStar key={`f-${i}`} className={`${size} text-yellow-400`} />);
   }
   if (hasHalf) {
     stars.push(
-      <MdStar key="h" className={`${size} text-yellow-400 opacity-60`} />
+      <MdStar key="h" className={`${size} text-yellow-400 opacity-60`} />,
     );
   }
   const empty = 5 - stars.length;
   for (let i = 0; i < empty; i++) {
     stars.push(
-      <MdStarBorder key={`e-${i}`} className={`${size} text-zinc-300`} />
+      <MdStarBorder key={`e-${i}`} className={`${size} text-zinc-300`} />,
     );
   }
 
@@ -254,7 +258,6 @@ function ActionsMenu({
   onView,
   onEdit,
   onDelete,
-  onToggleStock,
   onToggleFeatured,
 }) {
   // ✅ اصلاح: استفاده از useRef به‌جای useState برای ref
@@ -263,24 +266,40 @@ function ActionsMenu({
 
   useEffect(() => {
     if (!isOpen) return;
+
     const handler = (e) => {
+      console.log("DOCUMENT MOUSEDOWN:", {
+        target: e.target,
+        insideMenu: menuRef.current?.contains(e.target),
+        insideButton: buttonRef.current?.contains(e.target),
+      });
+
       if (
         menuRef.current &&
         !menuRef.current.contains(e.target) &&
         buttonRef.current &&
         !buttonRef.current.contains(e.target)
       ) {
+        console.log("OUTSIDE CLICK DETECTED");
         onToggle();
       }
     };
+
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+
+    return () => {
+      document.removeEventListener("mousedown", handler);
+    };
   }, [isOpen, onToggle]);
 
   const items = [
     {
       icon: (
-        <svg className="text-lg" fill="currentColor" viewBox="0 0 24 24">
+        <svg
+          className="w-4 h-4 shrink-0"
+          fill="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
         </svg>
       ),
@@ -298,18 +317,11 @@ function ActionsMenu({
         onToggle();
       },
     },
-    {
-      icon: product.inStock ? <ToggleOnIcon color="text-green-600" /> : <ToggleOffIcon />,
-      label: product.inStock ? "ناموجود کردن" : "موجود کردن",
-      onClick: () => {
-        onToggleStock(product);
-        onToggle();
-      },
-    },
+
     {
       icon: (
         <MdStar
-          className={`text-lg ${
+          className={`text-base ${
             product._isFeatured ? "text-yellow-500" : "text-zinc-500"
           }`}
         />
@@ -337,6 +349,7 @@ function ActionsMenu({
         ref={buttonRef}
         onClick={(e) => {
           e.stopPropagation();
+          console.log("THREE DOT BUTTON CLICKED");
           onToggle();
         }}
         disabled={loading}
@@ -346,7 +359,11 @@ function ActionsMenu({
         {loading ? (
           <span className="size-4 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
         ) : (
-          <svg className="text-xl" fill="currentColor" viewBox="0 0 24 24">
+          <svg
+            className="w-6 h-6 shrink-0"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
           </svg>
         )}
@@ -356,13 +373,28 @@ function ActionsMenu({
         <div
           ref={menuRef}
           className="absolute left-0 top-full mt-1 z-30 min-w-[200px] bg-white rounded-xl border border-zinc-200 shadow-lg overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
+          onMouseDown={() => console.log("MENU MOUSEDOWN")}
+          onClick={(e) => {
+            console.log("MENU CLICKED");
+            e.stopPropagation();
+          }}
+          onClickCapture={() => console.log("MENU CONTAINER CLICKED")}
         >
           <div className="py-1">
             {items.map((item, idx) => (
               <button
                 key={idx}
-                onClick={item.onClick}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  console.log("ITEM MOUSEDOWN:", item.label);
+                }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+
+                  console.log("ITEM CLICK:", item.label);
+                  item.onClick();
+                }}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-right font-Vazir-Medium text-sm transition ${
                   item.danger
                     ? "text-red-600 hover:bg-red-50"
@@ -383,7 +415,7 @@ function ActionsMenu({
 // آیکون‌های ساده
 function EditIcon() {
   return (
-    <svg className="text-lg" fill="currentColor" viewBox="0 0 24 24">
+    <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
       <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
     </svg>
   );
@@ -391,24 +423,8 @@ function EditIcon() {
 
 function DeleteIcon() {
   return (
-    <svg className="text-lg" fill="currentColor" viewBox="0 0 24 24">
+    <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
       <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-    </svg>
-  );
-}
-
-function ToggleOnIcon({ color = "" }) {
-  return (
-    <svg className={`text-lg ${color}`} fill="currentColor" viewBox="0 0 24 24">
-      <path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" />
-    </svg>
-  );
-}
-
-function ToggleOffIcon() {
-  return (
-    <svg className="text-lg text-zinc-500" fill="currentColor" viewBox="0 0 24 24">
-      <path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6zm0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4z" />
     </svg>
   );
 }
@@ -422,17 +438,29 @@ export default function ProductsList() {
   const toast = useToast(); // ✅ توست سفارشی پروژه
 
   // ===== Data State =====
-  const [products, setProducts] = useState(initialProducts);
+  const filterOptionsLoadedRef = useRef(false);
+  const filterOptionsRequestRef = useRef(false);
+  const [products, setProducts] = useState([]);
   const [featuredIds, setFeaturedIds] = useState(new Set());
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState([]);
+  const [brandOptions, setBrandOptions] = useState([]);
+  const [serverStats, setServerStats] = useState({
+    total: 0,
+    in_stock: 0,
+    featured: 0,
+    discounted: 0,
+  });
 
   // ===== Filters =====
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [filters, setFilters] = useState({
-    categorySlug: "",
-    brand: "",
-    inStock: "",
-    isFeatured: "",
+    category_id: "",
+    brand_id: "",
+    is_active: "",
+    is_featured: "",
   });
 
   // ===== UI State =====
@@ -441,82 +469,131 @@ export default function ProductsList() {
   const [actionLoading, setActionLoading] = useState(null);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  // ===== Fetch Products from API =====
+  const fetchProducts = useCallback(async () => {
+    try {
+      setRefreshing(true);
+
+      const response = await adminProductsAPI.getAll({
+        page: currentPage,
+        per_page: ITEMS_PER_PAGE,
+        search: search || undefined,
+        category_id: filters.category_id || undefined,
+        brand_id: filters.brand_id || undefined,
+        is_active: filters.is_active !== "" ? filters.is_active : undefined,
+        is_featured:
+          filters.is_featured !== "" ? filters.is_featured : undefined,
+      });
+
+      const result = response.data.data;
+      setServerStats(
+        response.data.stats || {
+          total: 0,
+          in_stock: 0,
+          featured: 0,
+          discounted: 0,
+        },
+      );
+      const productWithImage = result.data.find(
+        (product) => product.main_image,
+      );
+
+      const normalizedProducts = (result.data || []).map((p) => ({
+        ...p,
+
+        categorySlug: p.category?.slug || "",
+        brand: p.brand?.name || "",
+        oldPrice: p.old_price ?? null,
+
+        inStock: Number(p.stock) > 0,
+        _isFeatured: Boolean(p.is_featured),
+
+        image: getImageUrl(p.main_image),
+      }));
+
+      setProducts(normalizedProducts);
+      setTotalProducts(result.total || 0);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      toast.error("خطا در دریافت محصولات");
+    } finally {
+      setRefreshing(false);
+      setLoading(false);
+    }
+  }, [currentPage, search, filters, toast]);
+  // ===== Fetch Products on Page/Search Change =====
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+  const fetchFilterOptions = useCallback(async () => {
+    try {
+      if (filterOptionsLoadedRef.current || filterOptionsRequestRef.current) {
+        return;
+      }
+
+      filterOptionsRequestRef.current = true;
+      const [categoriesResponse, brandsResponse] = await Promise.all([
+        adminCategoriesAPI.getAll(),
+        adminBrandsAPI.getAll(),
+      ]);
+
+      const categoriesData = categoriesResponse.data.data;
+      const brandsData = brandsResponse.data.data;
+
+      setCategories(
+        Array.isArray(categoriesData)
+          ? categoriesData
+          : categoriesData.data || [],
+      );
+
+      setBrandOptions(
+        Array.isArray(brandsData) ? brandsData : brandsData.data || [],
+      );
+      filterOptionsLoadedRef.current = true;
+    } catch (error) {
+      console.error("Error fetching filter options:", error);
+      toast.error("خطا در دریافت دسته‌بندی‌ها و برندها");
+    } finally {
+      filterOptionsRequestRef.current = false;
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchFilterOptions();
+  }, [fetchFilterOptions]);
 
   // ===== Derived Data =====
-  const brands = useMemo(() => {
-    const set = new Set(initialProducts.map((p) => p.brand).filter(Boolean));
-    return Array.from(set)
-      .sort()
-      .map((name) => ({ id: name, name }));
-  }, []);
+  const brands = brandOptions.map((brand) => ({
+    id: brand.id,
+    name: brand.name,
+  }));
 
-  const filterCategories = useMemo(() => {
-    return categoryList.map((c) => ({
-      id: c.slug,
-      name: c.title,
-    }));
-  }, []);
+  const filterCategories = categories.map((category) => ({
+    id: category.id,
+    name: category.title,
+  }));
 
   const discountedIds = useMemo(() => {
-    return new Set(
-      initialProducts.filter(hasDiscount).map((p) => p.id)
-    );
+    return new Set(initialProducts.filter(hasDiscount).map((p) => p.id));
   }, []);
 
   const productsWithMeta = useMemo(() => {
     return products.map((p) => ({
       ...p,
-      _isFeatured: featuredIds.has(p.id),
+      _isFeatured: p._isFeatured ?? featuredIds.has(p.id),
       _hasDiscount: hasDiscount(p),
       _discountPercent: calculateDiscountPercent(p.price, p.oldPrice),
     }));
   }, [products, featuredIds]);
 
   const filteredProducts = useMemo(() => {
-    let result = productsWithMeta;
+    return productsWithMeta;
+  }, [productsWithMeta]);
 
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name?.toLowerCase().includes(q) ||
-          p.brand?.toLowerCase().includes(q) ||
-          p.category?.toLowerCase().includes(q) ||
-          p.slug?.toLowerCase().includes(q)
-      );
-    }
-
-    if (filters.categorySlug) {
-      result = result.filter((p) => p.categorySlug === filters.categorySlug);
-    }
-
-    if (filters.brand) {
-      result = result.filter((p) => p.brand === filters.brand);
-    }
-
-    if (filters.inStock === "true") {
-      result = result.filter((p) => p.inStock === true);
-    } else if (filters.inStock === "false") {
-      result = result.filter((p) => p.inStock === false);
-    }
-
-    if (filters.isFeatured === "true") {
-      result = result.filter((p) => p._isFeatured);
-    } else if (filters.isFeatured === "false") {
-      result = result.filter((p) => !p._isFeatured);
-    }
-
-    return result;
-  }, [productsWithMeta, search, filters]);
-
-  const lastPage = Math.max(
-    1,
-    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)
-  );
+  const lastPage = Math.max(1, Math.ceil(totalProducts / ITEMS_PER_PAGE));
   const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage]);
+    return filteredProducts;
+  }, [filteredProducts]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -524,12 +601,13 @@ export default function ProductsList() {
 
   // ===== Stats =====
   const stats = useMemo(() => {
-    const total = products.length;
-    const inStock = products.filter((p) => p.inStock).length;
-    const featured = featuredIds.size;
-    const discounted = discountedIds.size;
-    return { total, inStock, featured, discounted };
-  }, [products, featuredIds, discountedIds]);
+    return {
+      total: Number(serverStats.total || 0),
+      inStock: Number(serverStats.in_stock || 0),
+      featured: Number(serverStats.featured || 0),
+      discounted: Number(serverStats.discounted || 0),
+    };
+  }, [serverStats]);
 
   // ===== Handlers =====
   const handleSearchSubmit = (e) => {
@@ -548,22 +626,17 @@ export default function ProductsList() {
 
   const handleClearFilters = () => {
     setFilters({
-      categorySlug: "",
-      brand: "",
-      inStock: "",
-      isFeatured: "",
+      category_id: "",
+      brand_id: "",
+      is_active: "",
+      is_featured: "",
     });
     handleClearSearch();
   };
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setProducts(initialProducts);
-      setFeaturedIds(new Set());
-      setRefreshing(false);
-      toast.success("لیست محصولات بروزرسانی شد");
-    }, 500);
+  const handleRefresh = async () => {
+    await fetchProducts();
+    toast.success("لیست محصولات بروزرسانی شد");
   };
 
   const handlePageChange = (page) => {
@@ -576,7 +649,7 @@ export default function ProductsList() {
   };
 
   const handleView = (product) => {
-    window.open(`/shop/${product.slug}`, "_blank");
+    window.location.href = `/product/${product.slug}`;
   };
 
   const handleEdit = (product) => {
@@ -589,37 +662,30 @@ export default function ProductsList() {
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+
     const target = deleteTarget;
+
     try {
       setActionLoading(target.id);
-      await new Promise((r) => setTimeout(r, 400));
+
+      // حذف واقعی محصول از دیتابیس لاراول
+      await adminProductsAPI.delete(target.id);
+
+      // فقط پس از موفقیت درخواست، حذف از لیست فرانت‌اند
       setProducts((prev) => prev.filter((p) => p.id !== target.id));
+
       setFeaturedIds((prev) => {
         const next = new Set(prev);
         next.delete(target.id);
         return next;
       });
+
       toast.success(`محصول "${getProductTitle(target)}" حذف شد`);
       setDeleteTarget(null);
-    } catch (e) {
-      toast.error("خطا در حذف محصول");
-    } finally {
-      setActionLoading(null);
-    }
-  };
+    } catch (error) {
+      console.error("Delete product error:", error);
 
-  const handleToggleStock = async (product) => {
-    try {
-      setActionLoading(product.id);
-      await new Promise((r) => setTimeout(r, 300));
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === product.id ? { ...p, inStock: !p.inStock } : p
-        )
-      );
-      toast.success(product.inStock ? "ناموجود شد" : "موجود شد");
-    } catch (e) {
-      toast.error("خطا در تغییر وضعیت");
+      toast.error(error.response?.data?.message || "خطا در حذف محصول");
     } finally {
       setActionLoading(null);
     }
@@ -628,25 +694,30 @@ export default function ProductsList() {
   const handleToggleFeatured = async (product) => {
     try {
       setActionLoading(product.id);
-      await new Promise((r) => setTimeout(r, 300));
-      const wasFeatured = featuredIds.has(product.id);
-      setFeaturedIds((prev) => {
-        const next = new Set(prev);
-        if (wasFeatured) next.delete(product.id);
-        else next.add(product.id);
-        return next;
-      });
-      toast.success(wasFeatured ? "از ویژه‌ها حذف شد" : "به ویژه‌ها اضافه شد");
-    } catch (e) {
-      toast.error("خطا در تغییر وضعیت");
+
+      await adminProductsAPI.toggleFeatured(product.id);
+
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === product.id ? { ...p, _isFeatured: !p._isFeatured } : p,
+        ),
+      );
+
+      toast.success(
+        product._isFeatured
+          ? "از محصولات ویژه حذف شد"
+          : "به محصولات ویژه اضافه شد",
+      );
+    } catch (error) {
+      console.error("Toggle featured error:", error);
+      toast.error("تغییر وضعیت محصول ویژه انجام نشد");
     } finally {
       setActionLoading(null);
     }
   };
 
   const hasFilters =
-    !!search ||
-    Object.values(filters).some((v) => v !== "" && v !== null);
+    !!search || Object.values(filters).some((v) => v !== "" && v !== null);
 
   // =====================================================
   // ====================== Render =======================
@@ -712,7 +783,7 @@ export default function ProductsList() {
           </span>{" "}
           از{" "}
           <span className="font-Vazir-Bold text-zinc-800">
-            {filteredProducts.length.toLocaleString("fa-IR")}
+            {totalProducts.toLocaleString("fa-IR")}
           </span>{" "}
           محصول
         </p>
@@ -729,8 +800,16 @@ export default function ProductsList() {
       </div>
 
       {/* جدول / لیست محصولات */}
+
       <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-        {paginatedProducts.length === 0 ? (
+        {loading ? (
+          <div className="p-12 text-center">
+            <div className="animate-spin size-8 border-4 border-zinc-200 border-t-btn rounded-full mx-auto mb-4" />
+            <p className="text-sm text-zinc-500 font-Vazir-Medium">
+              در حال جستجوی محصولات...
+            </p>
+          </div>
+        ) : paginatedProducts.length === 0 ? (
           <EmptyState
             hasFilters={hasFilters}
             onClear={() => {
@@ -741,7 +820,7 @@ export default function ProductsList() {
         ) : (
           <>
             {/* دسکتاپ: جدول */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden tablet:block overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-header3 border-b border-zinc-200">
                   <tr className="text-right">
@@ -768,11 +847,14 @@ export default function ProductsList() {
                     </th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {paginatedProducts.map((product) => (
                     <tr
                       key={product.id}
-                      className="border-b border-zinc-100 hover:bg-header3 transition"
+                      className={`border-b border-zinc-100 hover:bg-header3 transition relative ${
+                        openMenuId === `desktop-${product.id}` ? "z-50" : "z-0"
+                      }`}
                     >
                       <td className="px-4 py-3">
                         <ProductImage
@@ -780,6 +862,7 @@ export default function ProductsList() {
                           name={getProductTitle(product)}
                         />
                       </td>
+
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-1 min-w-0">
                           <div className="flex items-center gap-2">
@@ -788,11 +871,13 @@ export default function ProductsList() {
                             </span>
                             <ProductBadge badge={product.badge} />
                           </div>
+
                           {product._hasDiscount && (
                             <span className="text-xs text-green-600 font-Vazir-Bold">
                               {product._discountPercent}٪ تخفیف
                             </span>
                           )}
+
                           {product.slug && (
                             <span className="text-[10px] text-zinc-400 font-Vazir-Light truncate">
                               {product.slug}
@@ -800,6 +885,7 @@ export default function ProductsList() {
                           )}
                         </div>
                       </td>
+
                       <td className="px-4 py-3">
                         <div className="flex flex-col text-xs">
                           <span className="text-zinc-700 font-Vazir-Medium">
@@ -810,32 +896,43 @@ export default function ProductsList() {
                           </span>
                         </div>
                       </td>
+
                       <td className="px-4 py-3">
                         <PriceCell product={product} />
                       </td>
+
                       <td className="px-4 py-3">
                         <RatingStars rating={product.rating || 0} />
                       </td>
+
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <FeaturedBadge featured={product._isFeatured} />
                           <StockBadge inStock={product.inStock} />
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+
+                      <td
+                        className={`px-4 py-3 relative ${
+                          openMenuId === `desktop-${product.id}`
+                            ? "z-50"
+                            : "z-0"
+                        }`}
+                      >
                         <ActionsMenu
                           product={product}
-                          isOpen={openMenuId === product.id}
+                          isOpen={openMenuId === `desktop-${product.id}`}
                           loading={actionLoading === product.id}
                           onToggle={() =>
-                            setOpenMenuId(
-                              openMenuId === product.id ? null : product.id
+                            setOpenMenuId((current) =>
+                              current === `desktop-${product.id}`
+                                ? null
+                                : `desktop-${product.id}`,
                             )
                           }
                           onView={handleView}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
-                          onToggleStock={handleToggleStock}
                           onToggleFeatured={handleToggleFeatured}
                         />
                       </td>
@@ -846,13 +943,14 @@ export default function ProductsList() {
             </div>
 
             {/* موبایل: کارت */}
-            <div className="md:hidden divide-y divide-zinc-100">
+            <div className="tablet:hidden divide-y divide-zinc-100">
               {paginatedProducts.map((product) => (
                 <div key={product.id} className="p-4 flex gap-3">
                   <ProductImage
                     src={product.image}
                     name={getProductTitle(product)}
                   />
+
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
@@ -862,26 +960,31 @@ export default function ProductsList() {
                           </h3>
                           <ProductBadge badge={product.badge} />
                         </div>
+
                         <p className="text-xs text-zinc-500 font-Vazir-Light mt-0.5">
-                          {product.brand} • {getCategoryTitle(product.categorySlug)}
+                          {product.brand} •{" "}
+                          {getCategoryTitle(product.categorySlug)}
                         </p>
                       </div>
+
                       <ActionsMenu
                         product={product}
-                        isOpen={openMenuId === product.id}
+                        isOpen={openMenuId === `mobile-${product.id}`}
                         loading={actionLoading === product.id}
-                        onToggle={() =>
-                          setOpenMenuId(
-                            openMenuId === product.id ? null : product.id
-                          )
-                        }
                         onView={handleView}
                         onEdit={handleEdit}
                         onDelete={handleDelete}
-                        onToggleStock={handleToggleStock}
+                        onToggle={() =>
+                          setOpenMenuId((current) =>
+                            current === `mobile-${product.id}`
+                              ? null
+                              : `mobile-${product.id}`,
+                          )
+                        }
                         onToggleFeatured={handleToggleFeatured}
                       />
                     </div>
+
                     <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
                       <PriceCell product={product} />
                       <div className="flex items-center gap-1.5">
@@ -889,12 +992,10 @@ export default function ProductsList() {
                         <StockBadge inStock={product.inStock} />
                       </div>
                     </div>
+
                     {product.rating > 0 && (
                       <div className="mt-2">
-                        <RatingStars
-                          rating={product.rating}
-                          size="text-xs"
-                        />
+                        <RatingStars rating={product.rating} size="text-xs" />
                       </div>
                     )}
                   </div>
@@ -910,7 +1011,7 @@ export default function ProductsList() {
         <AdminPagination
           currentPage={currentPage}
           lastPage={lastPage}
-          total={filteredProducts.length}
+          total={totalProducts}
           perPage={ITEMS_PER_PAGE}
           onPageChange={handlePageChange}
         />
@@ -918,12 +1019,12 @@ export default function ProductsList() {
 
       {/* Confirm Dialog */}
       <ConfirmDialog
-        open={!!deleteTarget}
+        isOpen={!!deleteTarget}
         title="حذف محصول"
         message={
           deleteTarget
             ? `آیا از حذف "${getProductTitle(
-                deleteTarget
+                deleteTarget,
               )}" مطمئن هستید؟ این عملیات قابل بازگشت نیست.`
             : ""
         }
@@ -934,6 +1035,6 @@ export default function ProductsList() {
         onCancel={() => setDeleteTarget(null)}
         danger
       />
-          </div>
+    </div>
   );
 }

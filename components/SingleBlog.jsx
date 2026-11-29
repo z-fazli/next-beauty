@@ -144,13 +144,17 @@ export default function SingleBlog({
 
       {/* Image */}
       <div className="relative w-90 md:w-150 lg:w-180 h-80 md:h-120 lg:h-140 my-5">
-        <Image
-          src={image}
-          alt={title}
-          fill
-          sizes="(max-width: 768px) 90vw, (max-width: 1024px) 60vw, 45vw"
-          className="rounded object-cover"
-        />
+       <Image
+  src={image}
+  alt={title}
+  fill
+  sizes="(max-width: 768px) 90vw, (max-width: 1024px) 60vw, 45vw"
+  unoptimized={
+    typeof image === "string" &&
+    image.includes("/storage/blogs/")
+  }
+  className="rounded object-cover"
+/>
       </div>
 
       {/* Description */}

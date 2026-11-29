@@ -15,7 +15,7 @@ import { useToast } from "@/context/ToastContext"; // ✅ جدید
 const CartContext = createContext(null);
 
 // ===== کلیدهای ذخیره‌سازی =====
-const GUEST_KEY = "next-beauty-cart_guest";
+const GUEST_KEY = "next-beauty-cart_guest_v2";
 const getUserKey = (userId) => `next-beauty-cart_user_${userId}`;
 
 // ===== توابع کمکی =====
@@ -32,7 +32,7 @@ const readCart = (key) => {
             (item) =>
               item &&
               typeof item === "object" &&
-              Number.isInteger(Number(item.id))
+              Number.isInteger(Number(item.id)),
           )
           .map((item) => ({ ...item, id: Number(item.id) }));
       }
@@ -84,6 +84,15 @@ export function CartProvider({ children }) {
 
   const [items, setItems] = useState([]);
   const [hydrated, setHydrated] = useState(false);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+
+  const openCartDrawer = useCallback(() => {
+    setIsCartDrawerOpen(true);
+  }, []);
+
+  const closeCartDrawer = useCallback(() => {
+    setIsCartDrawerOpen(false);
+  }, []);
 
   // رفرس اول: فقط لود کن، ادغام/انتقال انجام نده
   const firstRenderRef = useRef(true);
@@ -93,30 +102,37 @@ export function CartProvider({ children }) {
   const prevAuthRef = useRef({ isAuthenticated: false, userId: null });
 
   // ===== افکت بارگذاری / ادغام / انتقال =====
+
   useEffect(() => {
     const currentUserId = user?.id || null;
     const isFirst = firstRenderRef.current;
+
     firstRenderRef.current = false;
 
     const wasAuth = prevAuthRef.current.isAuthenticated;
     const wasUserId = prevAuthRef.current.userId;
 
-    // ─── بارگذاری اولیه (رفرش صفحه) ───
+    // بارگذاری اولیه
     if (isFirst) {
       if (isAuthenticated && currentUserId) {
         setItems(readCart(getUserKey(currentUserId)));
       } else {
         setItems(readCart(GUEST_KEY));
       }
+
       setHydrated(true);
-      prevAuthRef.current = { isAuthenticated, userId: currentUserId };
+      prevAuthRef.current = {
+        isAuthenticated,
+        userId: currentUserId,
+      };
       return;
     }
 
-    // ─── لاگین: مهمان → کاربر ───
+    // ورود از حالت مهمان به حساب کاربری
     if (!wasAuth && isAuthenticated && currentUserId) {
       const guestCart = readCart(GUEST_KEY);
       const userCart = readCart(getUserKey(currentUserId));
+
       const merged = mergeCarts(userCart, guestCart);
 
       writeCart(getUserKey(currentUserId), merged);
@@ -125,56 +141,63 @@ export function CartProvider({ children }) {
       skipSaveRef.current = true;
       setItems(merged);
       setHydrated(true);
-      prevAuthRef.current = { isAuthenticated: true, userId: currentUserId };
+
+      prevAuthRef.current = {
+        isAuthenticated: true,
+        userId: currentUserId,
+      };
       return;
     }
 
-    // ─── لاگ‌اوت: کاربر → مهمان ───
+    // خروج از حساب کاربری
     if (wasAuth && !isAuthenticated) {
-      const oldUserKey = wasUserId ? getUserKey(wasUserId) : null;
-      if (oldUserKey) {
-        const userCart = readCart(oldUserKey);
-        writeCart(GUEST_KEY, userCart);
-        localStorage.removeItem(oldUserKey);
-      }
-
+      // سبد کاربر قبلی در کلید اختصاصی خودش باقی می‌ماند.
+      // آن را به سبد مهمان منتقل نمی‌کنیم.
       skipSaveRef.current = true;
-      setItems(readCart(GUEST_KEY));
+      setItems([]);
       setHydrated(true);
-      prevAuthRef.current = { isAuthenticated: false, userId: null };
+
+      prevAuthRef.current = {
+        isAuthenticated: false,
+        userId: null,
+      };
       return;
     }
 
-    // ─── تعویض کاربر: کاربر A → کاربر B ───
+    // تعویض مستقیم حساب کاربری
     if (
       wasAuth &&
       isAuthenticated &&
       wasUserId !== currentUserId &&
       currentUserId
     ) {
-      const guestCart = readCart(GUEST_KEY);
+      // فقط سبد حساب جدید بارگذاری می‌شود.
       const userCart = readCart(getUserKey(currentUserId));
-      const merged = mergeCarts(userCart, guestCart);
-
-      writeCart(getUserKey(currentUserId), merged);
-      localStorage.removeItem(GUEST_KEY);
-      if (wasUserId) localStorage.removeItem(getUserKey(wasUserId));
 
       skipSaveRef.current = true;
-      setItems(merged);
+      setItems(userCart);
       setHydrated(true);
-      prevAuthRef.current = { isAuthenticated: true, userId: currentUserId };
+
+      prevAuthRef.current = {
+        isAuthenticated: true,
+        userId: currentUserId,
+      };
       return;
     }
 
-    // ─── حالت عادی (تغییری در auth نبوده) ───
+    // حالت عادی
     if (isAuthenticated && currentUserId) {
       setItems(readCart(getUserKey(currentUserId)));
     } else {
       setItems(readCart(GUEST_KEY));
     }
+
     setHydrated(true);
-    prevAuthRef.current = { isAuthenticated, userId: currentUserId };
+
+    prevAuthRef.current = {
+      isAuthenticated,
+      userId: currentUserId,
+    };
   }, [user?.id, isAuthenticated]);
 
   // ===== افکت ذخیره‌سازی =====
@@ -184,54 +207,62 @@ export function CartProvider({ children }) {
       skipSaveRef.current = false;
       return;
     }
-    const key =
-      isAuthenticated && user?.id ? getUserKey(user.id) : GUEST_KEY;
+    const key = isAuthenticated && user?.id ? getUserKey(user.id) : GUEST_KEY;
     writeCart(key, items);
   }, [items, hydrated, user?.id, isAuthenticated]);
 
   // ===== عملیات =====
 
-  /** افزودن به سبد — فقط برای کاربران واردشده */
+  /** افزودن محصول به سبد خرید — هم برای مهمان و هم کاربر واردشده */
+  /** افزودن محصول به سبد خرید — مهمان و کاربر واردشده */
   const addItem = useCallback(
     (product, qty = 1) => {
-      // 🔒 مهمان اجازه افزودن به سبد ندارد
-      if (!isAuthenticated) {
-        const now = Date.now();
-        if (now - lastLoginToastRef.current > 1500) {
-          lastLoginToastRef.current = now;
-          toastRef.current.warning("اول وارد سایت شوید");
-        }
-        return false;
-      }
-
-      if (!product?.id) {
+      if (!product?.id || !Number.isInteger(Number(product.id))) {
         console.warn("محصول بدون id معتبر");
         return false;
       }
+
       const uniqueId = Number(product.id);
+      const quantity = Math.max(1, Number(qty) || 1);
+
       setItems((prev) => {
         const safePrev = Array.isArray(prev) ? prev : [];
-        const existing = safePrev.find((item) => item.id === uniqueId);
+        const existing = safePrev.find((item) => Number(item.id) === uniqueId);
+
         if (existing) {
           return safePrev.map((item) =>
-            item.id === uniqueId
-              ? { ...item, quantity: (item.quantity || 1) + qty }
-              : item
+            Number(item.id) === uniqueId
+              ? {
+                  ...item,
+                  quantity: (Number(item.quantity) || 1) + quantity,
+                }
+              : item,
           );
         }
-        return [...safePrev, { ...product, id: uniqueId, quantity: qty }];
+
+        return [
+          ...safePrev,
+          {
+            ...product,
+            id: uniqueId,
+            quantity,
+          },
+        ];
       });
+
+      openCartDrawer();
+        toastRef.current?.success("محصول به سبد خرید اضافه شد");
       return true;
     },
-    [isAuthenticated]
+    [openCartDrawer],
   );
 
   const removeItem = useCallback((id) => {
     const target = Number(id);
     setItems((prev) =>
       (Array.isArray(prev) ? prev : []).filter(
-        (item) => Number(item.id) !== target
-      )
+        (item) => Number(item.id) !== target,
+      ),
     );
   }, []);
 
@@ -241,8 +272,8 @@ export function CartProvider({ children }) {
       (Array.isArray(prev) ? prev : []).map((item) =>
         Number(item.id) === target
           ? { ...item, quantity: Math.max(1, (item.quantity || 1) + delta) }
-          : item
-      )
+          : item,
+      ),
     );
   }, []);
 
@@ -252,8 +283,8 @@ export function CartProvider({ children }) {
       (Array.isArray(prev) ? prev : []).map((item) =>
         Number(item.id) === target
           ? { ...item, quantity: Math.max(1, quantity) }
-          : item
-      )
+          : item,
+      ),
     );
   }, []);
 
@@ -270,7 +301,7 @@ export function CartProvider({ children }) {
     if (!Array.isArray(items)) return 0;
     return items.reduce(
       (sum, item) => sum + (item.price || 0) * (item.quantity || 1),
-      0
+      0,
     );
   }, [items]);
 
@@ -279,7 +310,7 @@ export function CartProvider({ children }) {
       Array.isArray(items)
         ? items.some((item) => Number(item.id) === Number(id))
         : false,
-    [items]
+    [items],
   );
 
   const getItemQuantity = useCallback(
@@ -289,7 +320,7 @@ export function CartProvider({ children }) {
         items.find((item) => Number(item.id) === Number(id))?.quantity || 0
       );
     },
-    [items]
+    [items],
   );
 
   // ===== Value =====
@@ -308,6 +339,9 @@ export function CartProvider({ children }) {
     getItemQuantity,
     hydrated,
     isAuthenticated,
+    isCartDrawerOpen,
+    openCartDrawer,
+    closeCartDrawer,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -1,5 +1,6 @@
 // app/favorites/page.jsx
 "use client";
+import { Suspense } from "react";
 import Link from "next/link";
 import { FaHeart, FaTrash } from "react-icons/fa";
 import { useFavorites } from "@/context/FavoritesContext";
@@ -85,8 +86,18 @@ function FavoritesContent() {
 
 export default function FavoritesPage() {
   return (
-    <ProtectedRoute>
-      <FavoritesContent />
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <p className="font-Vazir-Medium text-zinc-600">
+            در حال بارگذاری علاقه‌مندی‌ها...
+          </p>
+        </div>
+      }
+    >
+      <ProtectedRoute>
+        <FavoritesContent />
+      </ProtectedRoute>
+    </Suspense>
   );
 }

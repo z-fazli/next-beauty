@@ -70,7 +70,7 @@ export function ConfirmProvider({ children }) {
       {children}
 
       {state && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-200 flex items-center justify-center p-4">
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-fadeIn"

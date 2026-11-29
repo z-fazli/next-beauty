@@ -50,44 +50,64 @@ class ProductController extends Controller
         $sortBy = $request->get('sort_by', 'created_at');
         $sortDir = $request->get('sort_dir', 'desc');
         $query->orderBy($sortBy, $sortDir);
+        $stats = Product::query()
+    ->selectRaw('COUNT(*) as total')
+    ->selectRaw('SUM(CASE WHEN stock > 0 THEN 1 ELSE 0 END) as in_stock')
+    ->selectRaw('SUM(CASE WHEN is_featured = 1 THEN 1 ELSE 0 END) as featured')
+   ->selectRaw('SUM(CASE WHEN sale_price IS NOT NULL AND sale_price > 0 AND sale_price < price THEN 1 ELSE 0 END) as discounted')
+    ->first();
 
         $products = $query->paginate($request->get('per_page', 20));
 
         return response()->json([
             'success' => true,
             'data' => $products,
+            'stats' => $stats,
         ]);
     }
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:products,slug',
-            'description' => 'nullable|string',
-            'category_id' => 'required|exists:categories,id',
-            'brand_id' => 'required|exists:brands,id',
-            'price' => 'required|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0|lt:price',
-            'stock' => 'required|integer|min:0',
-            'main_image' => 'nullable|string|max:500',
-            'is_active' => 'boolean',
-            'is_featured' => 'boolean',
-            'badge' => 'nullable|string|max:50',
-        ]);
 
-        if (empty($validated['slug'])) {
-            $validated['slug'] = Str::slug($validated['name']) . '-' . rand(1000, 9999);
-        }
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'slug' => 'nullable|string|max:255|unique:products,slug',
+        'description' => 'nullable|string',
+        'category_id' => 'required|exists:categories,id',
+        'brand_id' => 'required|exists:brands,id',
+        'price' => 'required|numeric|min:0',
+        'sale_price' => 'nullable|numeric|min:0|lt:price',
+       'stock' => 'required|integer|min:0',
+        'rating' => 'nullable|numeric|min:0|max:5',
+       'main_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        'is_active' => 'sometimes|boolean',
+        'is_featured' => 'sometimes|boolean',
+        'badge' => 'nullable|string|max:50',
+    ]);
 
-        $product = Product::create($validated);
+    if ($request->hasFile('main_image')) {
+        $validated['main_image'] = $request
+            ->file('main_image')
 
-        return response()->json([
-            'success' => true,
-            'message' => 'محصول ایجاد شد',
-            'data' => $product->load(['category:id,title', 'brand:id,name']),
-        ], 201);
+            ->store('products', 'public');
     }
+
+    if (empty($validated['slug'])) {
+        $validated['slug'] = Str::slug($validated['name']) . '-' . rand(1000, 9999);
+    }
+
+    $product = Product::create($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'محصول ایجاد شد',
+        'data' => $product->load([
+            'category:id,title',
+            'brand:id,name',
+        ]),
+    ], 201);
+}
+
 
     public function show(Product $product)
     {
@@ -100,40 +120,57 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(Request $request, Product $product)
-    {
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|max:255|unique:products,slug,' . $product->id,
-            'description' => 'nullable|string',
-            'category_id' => 'sometimes|exists:categories,id',
-            'brand_id' => 'sometimes|exists:brands,id',
-            'price' => 'sometimes|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'stock' => 'sometimes|integer|min:0',
-            'main_image' => 'nullable|string|max:500',
-            'is_active' => 'sometimes|boolean',
-            'is_featured' => 'sometimes|boolean',
-            'badge' => 'nullable|string|max:50',
-        ]);
 
-        // اعتبارسنجی sale_price کوچکتر از price
-        $price = $validated['price'] ?? $product->price;
-        if (isset($validated['sale_price']) && $validated['sale_price'] >= $price) {
-            return response()->json([
-                'success' => false,
-                'message' => 'قیمت تخفیف‌خورده باید کمتر از قیمت اصلی باشد',
-            ], 422);
-        }
+public function update(Request $request, Product $product)
+{
+    $validated = $request->validate([
+        'name' => 'sometimes|string|max:255',
+        'slug' => 'sometimes|string|max:255|unique:products,slug,' . $product->id,
+        'description' => 'nullable|string',
+        'category_id' => 'sometimes|exists:categories,id',
+        'brand_id' => 'sometimes|exists:brands,id',
+        'price' => 'sometimes|numeric|min:0',
+        'sale_price' => 'nullable|numeric|min:0',
+        'stock' => 'sometimes|integer|min:0',
+        'rating' => 'sometimes|nullable|numeric|min:0|max:5',
+        'main_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        'is_active' => 'sometimes|boolean',
+        'is_featured' => 'sometimes|boolean',
+        'badge' => 'nullable|string|max:50',
+    ]);
 
-        $product->update($validated);
+    // بررسی قیمت تخفیف‌خورده
+    $price = $validated['price'] ?? $product->price;
 
+    if (
+        isset($validated['sale_price']) &&
+        $validated['sale_price'] !== null &&
+        $validated['sale_price'] >= $price
+    ) {
         return response()->json([
-            'success' => true,
-            'message' => 'محصول ویرایش شد',
-            'data' => $product->fresh()->load(['category', 'brand']),
-        ]);
+            'success' => false,
+            'message' => 'قیمت تخفیف‌خورده باید کمتر از قیمت اصلی باشد',
+        ], 422);
     }
+
+    // ذخیره تصویر جدید، در صورت انتخاب
+    if ($request->hasFile('main_image')) {
+        $validated['main_image'] = $request
+            ->file('main_image')
+            ->store('products', 'public');
+    } else {
+        unset($validated['main_image']);
+    }
+
+    $product->update($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'محصول با موفقیت ویرایش شد',
+        'data' => $product->fresh()->load(['category', 'brand']),
+    ]);
+}
+
 
     public function destroy(Product $product)
     {
@@ -184,17 +221,20 @@ class ProductController extends Controller
             'operation' => 'required|in:set,increment,decrement',
         ]);
 
-        switch ($validated['operation']) {
-            case 'set':
-                $product->stock = $validated['stock'];
-                break;
-            case 'increment':
-                $product->increment('stock', $validated['stock']);
-                break;
-            case 'decrement':
-                $product->decrement('stock', $validated['stock']);
-                break;
-        }
+    switch ($validated['operation']) {
+    case 'set':
+        $product->stock = $validated['stock'];
+        $product->save();
+        break;
+
+    case 'increment':
+        $product->increment('stock', $validated['stock']);
+        break;
+
+    case 'decrement':
+        $product->decrement('stock', $validated['stock']);
+        break;
+}
 
         return response()->json([
             'success' => true,

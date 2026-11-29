@@ -35,6 +35,7 @@ class CategoryController extends Controller
             'slug' => 'nullable|string|max:255|unique:categories,slug',
             'image' => 'nullable|string|max:500',
             'is_active' => 'boolean',
+            'in_menu' => 'boolean',
             'sort_order' => 'integer',
         ]);
 
@@ -67,6 +68,7 @@ class CategoryController extends Controller
             'slug' => 'sometimes|string|max:255|unique:categories,slug,' . $category->id,
             'image' => 'nullable|string|max:500',
             'is_active' => 'sometimes|boolean',
+            'in_menu' => 'sometimes|boolean',
             'sort_order' => 'sometimes|integer',
         ]);
 

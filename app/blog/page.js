@@ -15,85 +15,119 @@ import instaIcon from "@/public/images/instagram.png";
 import telegramIcon from "@/public/images/telegram.png";
 import whatsappIcon from "@/public/images/whatsapp.png";
 import githubIcon from "@/public/images/github.png";
-
+import { getImageUrl } from "@/lib/api";
 import IconWithBadge from "@/components/IconWithBadge";
 
-const blogs = [
-  {
-    id: 1,
-    slug: "almond-oil",
-    title: "مزایای استفاده از روغن بادام",
-    image: almondoil,
-    date: "۱۲ بهمن ۱۴۰۴",
-    comments: 1,
-    link: "/blog/almond-oil",
-  },
-  {
-    id: 2,
-    slug: "cleanser-gel",
-    title: "اهمیت استفاده از پاک کننده آرایشی",
-    image: cleanergel,
-    date: "۱۸ آبان ۱۴۰۴",
-    comments: 0,
-    link: "/blog/cleanser-gel",
-  },
-  {
-    id: 3,
-    slug: "argan-oil",
-    title: "مزایای روغن آرگان چیست؟",
-    image: arganoil,
-    date: "۱۰ شهریور ۱۴۰۴",
-    comments: 0,
-    link: "/blog/argan-oil",
-  },
-  {
-    id: 4,
-    slug: "hand-cream",
-    title: "نکات مراقبت از پوست دست",
-    image: handcream,
-    date: "۱۲ خرداد ۱۴۰۴",
-    comments: 1,
-    link: "/blog/hand-cream",
-  },
-];
+const API_URL = "http://localhost:8000/api";
 
-const Blog = () => {
+// تصاویر فعلی سایت را حفظ می‌کنیم
+const blogImages = {
+  "almond-oil": almondoil,
+  "cleanser-gel": cleanergel,
+  "argan-oil": arganoil,
+  "hand-cream": handcream,
+};
+
+// تبدیل تاریخ میلادی به تاریخ فارسی
+function formatPersianDate(date) {
+  if (!date) return "";
+
+  return new Date(date).toLocaleDateString("fa-IR", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+// دریافت مقالات از Laravel
+async function getBlogs() {
+  try {
+    const res = await fetch(`${API_URL}/blogs`, {
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      throw new Error("خطا در دریافت مقالات");
+    }
+
+    const json = await res.json();
+
+    if (!json.success) {
+      return [];
+    }
+
+    // تبدیل اطلاعات API به ساختار قبلی کامپوننت
+    return json.data.map((blog) => ({
+      id: blog.id,
+      slug: blog.slug,
+      title: blog.title,
+      image:
+        blogImages[blog.slug] ||
+        (blog.image ? getImageUrl(blog.image) : handcream),
+      imageClass: "object-cover",
+      date: formatPersianDate(blog.created_at),
+      comments: blog.comments_count ?? 0,
+      link: `/blog/${blog.slug}`,
+      excerpt: blog.excerpt || "",
+    }));
+  } catch (error) {
+    console.error("Blog API Error:", error);
+    return [];
+  }
+}
+
+const Blog = async () => {
+  const blogs = await getBlogs();
   return (
-    <div className="flex flex-col lg:flex-row gap-8 px-4 md:px-10 lg:px-20 mt-10 mb-20">
-      {/* LEFT CONTENT */}
-      <div className="flex-1 space-y-12">
+    <div
+      className="flex flex-col lg:flex-row gap-8 px-4 mt-10 mb-20 mx-auto"
+      style={{
+        width: "100%",
+        maxWidth: "1200px",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+      }}
+    >
+      {/* MAIN CONTENT */}
+      <div
+        className="w-full space-y-12"
+        style={{
+          maxWidth: "800px",
+          flex: "0 1 800px",
+          minWidth: 0,
+        }}
+      >
         {blogs.map((blog) => (
-          <div key={blog.id} className="space-y-3">
-            {/* IMAGE WRAPPER */}
-            <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden">
+          <div key={blog.id} className="space-y-3 ">
+            {/* IMAGE */}
+            <div className="w-90 h-80 md:w-150 md:h-120 lg:w-180 lg:h-110 rounded-xl mx-auto overflow-hidden relative ">
               <Image
                 src={blog.image}
                 alt={blog.title}
                 fill
-                className="object-cover"
+                sizes="(max-width: 768px) 360px, (max-width: 1024px) 600px, 720px"
+                className="w-full h-full object-fill"
+                priority={blog.id === 1}
+                unoptimized={
+                  typeof blog.image === "string" &&
+                  (blog.image.includes("/storage/blogs/") ||
+                    blog.image.startsWith("http://") ||
+                    blog.image.startsWith("https://"))
+                }
               />
-
-              {/* DATE BADGE (TOP RIGHT - FIXED) */}
-              <div className="absolute top-4 right-4 bg-white w-12 h-14 rounded flex flex-col items-center justify-center text-btn font-Vazir-Medium shadow-md">
-                <p className="text-sm">{blog.date.split(" ")[0]}</p>
-                <p className="text-xs">{blog.date.split(" ")[1]}</p>
-              </div>
             </div>
-
             {/* CARD */}
-            <div className="bg-btnLink1 p-5 shadow-xl rounded-tl-4xl rounded-br-4xl">
-              {/* TITLE */}
+            <div className="bg-btnLink1 w-90 md:w-150 lg:w-180 mx-auto p-5 shadow-xl rounded-tl-4xl rounded-br-4xl">
               <h3 className="text-center font-Vazir-Bold text-lg text-zinc-800">
                 {blog.title}
               </h3>
 
-              {/* META LINE */}
               <div className="flex flex-wrap justify-center items-center gap-3 mt-3">
                 <p className="text-xs text-zinc-600 font-Vazir-Medium">
                   ارسال توسط ادمین - {blog.date}
                 </p>
 
-                {/* SHARE */}
                 <div className="relative group">
                   <Image
                     src={shareIcon}
@@ -109,31 +143,30 @@ const Blog = () => {
                         src={githubIcon}
                         width={14}
                         height={14}
-                        alt="Github Icon"
+                        alt="Github"
                       />
                       <Image
                         src={instaIcon}
                         width={14}
                         height={14}
-                        alt="Instagram Icon"
+                        alt="Instagram"
                       />
                       <Image
                         src={telegramIcon}
                         width={14}
                         height={14}
-                        alt="Telegram Icon"
+                        alt="Telegram"
                       />
                       <Image
                         src={whatsappIcon}
                         width={14}
                         height={14}
-                        alt=" Whatsapp Icon"
+                        alt="Whatsapp"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* COMMENTS BADGE */}
                 <IconWithBadge
                   image={commentIcon}
                   label="نظرات"
@@ -141,9 +174,8 @@ const Blog = () => {
                 />
               </div>
 
-              {/* DESCRIPTION */}
               <p className="text-xs text-zinc-700 mt-3 font-Vazir-Medium leading-6 text-center">
-                لورم ایپسوم متن ساختگی برای توضیح نمونه بلاگ و نمایش UI
+                {blog.excerpt}{" "}
               </p>
 
               <div className="text-center mt-3">
@@ -159,8 +191,14 @@ const Blog = () => {
         ))}
       </div>
 
-      {/* RIGHT SIDEBAR */}
-      <div className="w-full lg:w-[300px] space-y-4 lg:sticky lg:top-20">
+      {/* SIDEBAR */}
+      <div
+        className="w-full space-y-4 lg:sticky lg:top-20 mx-auto lg:mx-0"
+        style={{
+          maxWidth: "300px",
+          flex: "0 0 300px",
+        }}
+      >
         <h4 className="text-xl text-btn font-Vazir-Bold mb-4">
           جدیدترین مقالات
         </h4>
@@ -176,6 +214,11 @@ const Blog = () => {
                 src={blog.image}
                 alt={blog.title}
                 fill
+                unoptimized={
+                  typeof blog.image === "string" &&
+                  blog.image.includes("/storage/blogs/")
+                }
+                sizes="60px"
                 className="object-cover"
               />
             </div>
@@ -184,7 +227,7 @@ const Blog = () => {
               <p className="text-sm font-Vazir-Medium text-zinc-800">
                 {blog.title}
               </p>
-              <p className="text-xs text-zinc-600">
+              <p className="text-xs text-zinc-600 font-Vazir-Medium">
                 {blog.date} ، {blog.comments} دیدگاه
               </p>
             </div>

@@ -14,8 +14,8 @@
 /coverage
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
 /build
@@ -39,3 +39,21 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# Laravel
+/shop-backend/vendor/
+/shop-backend/node_modules/
+/shop-backend/.env
+/shop-backend/.env.*
+!/shop-backend/.env.example
+/shop-backend/storage/*.key
+/shop-backend/bootstrap/cache/*.php
+
+# PHPUnit
+/shop-backend/.phpunit.result.cache
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/

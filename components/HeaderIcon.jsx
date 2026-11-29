@@ -9,7 +9,7 @@ import shoppingCart from "@/public/images/shopping-cart.png";
 import IconWithBadge from "@/components/IconWithBadge";
 
 export default function HeaderIcon() {
-  const { items } = useCart();
+  const { items, openCartDrawer } = useCart();
   const { count: favoritesCount } = useFavorites();
   const { count: compareCount } = useCompare();
 
@@ -41,7 +41,7 @@ export default function HeaderIcon() {
         image={shoppingCart}
         label="سبد خرید"
         count={totalItems}
-        href="/shopping-cart"
+        onClick={openCartDrawer}
         wrapperClassName={buttonClass}
       />
     </div>

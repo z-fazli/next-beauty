@@ -1,4 +1,5 @@
 "use client"
+import Image from "next/image";
 import { useState } from "react";
 import MobileSearch from "@/components/MobileSearch";
 import MobileNavbar from "@/components/MobileNavbar";

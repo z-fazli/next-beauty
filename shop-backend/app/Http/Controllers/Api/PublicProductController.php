@@ -143,6 +143,5 @@ class PublicProductController extends Controller
             'success' => true,
             'data'    => $product,
             'related' => $related,
-        ]);
-    }
+        ]);    }
 }

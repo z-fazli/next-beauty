@@ -16,6 +16,7 @@ import shoppingCart from "@/public/images/shopping-cart.png";
 import DesktopSearch from "@/components/DesktopSearch";
 import MobileMenu from "@/components/MobileMenu";
 import IconWithBadge from "@/components/IconWithBadge";
+import ShoppingCartDrawer from "@/components/shoppingCart/ShoppingCartDrawer";
 import { MdLogout, MdAdminPanelSettings } from "react-icons/md";
 import { FaUser } from "react-icons/fa";
 
@@ -24,9 +25,14 @@ const Header = () => {
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const { openLogin } = useLoginModal();
-  const { cartCount } = useCart();
-  const { user, isAuthenticated, isAdmin, logout, loading: authLoading } =
-    useAuth();
+  const { cartCount, openCartDrawer } = useCart();
+  const {
+    user,
+    isAuthenticated,
+    isAdmin,
+    logout,
+    loading: authLoading,
+  } = useAuth();
   const confirm = useConfirm();
   const toast = useToast();
 
@@ -78,6 +84,7 @@ const Header = () => {
   };
 
   return (
+    <>
     <header className="bg-header py-4 relative z-30">
       <div className="container mx-auto">
         <div className="flex items-center justify-between">
@@ -141,7 +148,7 @@ const Header = () => {
             <IconWithBadge
               image={shoppingCart}
               label="سبد خرید"
-              href="/shopping-cart"
+              onClick={openCartDrawer}
               count={cartCount}
               wrapperClassName="size-8"
             />
@@ -219,14 +226,17 @@ const Header = () => {
                     </Link>
 
                     {/* ✅ سبد خرید - لینک درست با برچسب درست */}
-                    <Link
-                      href="/shopping-cart"
-                      onClick={() => setShowUserMenu(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 hover:bg-header3/50 text-sm font-Vazir-Medium text-zinc-700 transition"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        openCartDrawer();
+                      }}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-header3/50 text-sm font-Vazir-Medium text-zinc-700 transition"
                     >
                       <span>🛒</span>
                       سبد خرید
-                    </Link>
+                    </button>
 
                     <Link
                       href="/favorites"
@@ -302,6 +312,8 @@ const Header = () => {
         </div>
       </div>
     </header>
+    <ShoppingCartDrawer />
+    </>
   );
 };
 

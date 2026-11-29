@@ -1,4 +1,6 @@
+
 "use client";
+
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,21 +21,24 @@ export default function ProductCard({ product }) {
 
   const [added, setAdded] = useState(false);
 
-  // ✅ اصلاح: سبد با id عددی کلید می‌خورد، نه slug
-  const inCartQty = getItemQuantity(product.id);
+  const inCartQty = getItemQuantity(Number(product.id));
   const isAvailable = product.inStock !== false;
   const favorite = isFavorite(product.slug);
   const compare = isInCompare(product.slug);
 
   const formatPrice = (price) =>
-    new Intl.NumberFormat("fa-IR").format(price);
+    new Intl.NumberFormat("fa-IR").format(Number(price) || 0);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
     if (!isAvailable) return;
+
     const ok = addItem(product, 1);
-    if (!ok) return; // مهمان → toast «اول وارد سایت شوید» از داخل addItem نمایش داده شد
+
+    if (!ok) return;
+
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
@@ -56,8 +61,9 @@ export default function ProductCard({ product }) {
       <div className="relative h-64 w-full overflow-hidden border-b border-header3 shadow">
         <Image
           src={product.image || "/images/placeholder.png"}
-          alt={product.name}
+          alt={product.name || "محصول"}
           fill
+          unoptimized
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className={`object-cover duration-500 transition-transform group-hover:scale-110 ${
             !isAvailable ? "grayscale opacity-70" : ""
@@ -79,14 +85,16 @@ export default function ProductCard({ product }) {
           </span>
         )}
 
-        <span
-          title={product.category}
-          className="absolute top-3 right-3 max-w-24 h-7 text-[11px] bg-btn text-white rounded-md flex items-center justify-center px-2 whitespace-nowrap overflow-hidden text-ellipsis z-10"
-        >
-          {product.category}
-        </span>
+        {product.category && (
+          <span
+            title={product.category}
+            className="absolute top-3 right-3 max-w-24 h-7 text-[11px] bg-btn text-white rounded-md flex items-center justify-center px-2 whitespace-nowrap overflow-hidden text-ellipsis z-10"
+          >
+            {product.category}
+          </span>
+        )}
 
-        {/* اکشن‌های Hover - با اتصال به Context */}
+        {/* اکشن‌ها */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 opacity-0 invisible translate-x-4 group-hover:opacity-100 group-hover:visible group-hover:translate-x-0 transition-all duration-300 z-20">
           {/* علاقه‌مندی */}
           <button
@@ -132,7 +140,7 @@ export default function ProductCard({ product }) {
             />
           </button>
 
-          {/* افزودن به سبد */}
+          {/* افزودن به سبد خرید */}
           <button
             type="button"
             onClick={handleAddToCart}
@@ -162,7 +170,7 @@ export default function ProductCard({ product }) {
             {!isAvailable ? (
               <span className="text-gray-400 text-xs font-bold">✕</span>
             ) : added ? (
-              <FaCheck aria-hidden="true" size={14} className="text-btn" />
+              <FaCheck aria-hidden="true" size={14} className="text-white" />
             ) : (
               <FaShoppingCart
                 aria-hidden="true"
@@ -182,7 +190,9 @@ export default function ProductCard({ product }) {
 
         <div className="flex items-center mt-2">
           <span className="text-amber-400">⭐</span>
-          <span className="mr-1 text-sm text-gray-700">{product.rating}</span>
+          <span className="mr-1 text-sm text-gray-700">
+            {Number(product.rating || 0).toLocaleString("fa-IR")}
+          </span>
         </div>
 
         <div className="mt-auto pt-4 flex items-center justify-between gap-2">
@@ -193,6 +203,7 @@ export default function ProductCard({ product }) {
           >
             {formatPrice(product.price)} تومان
           </span>
+
           <Link
             href={`/product/${product.slug}`}
             className={`text-sm font-Vazir-Thin px-3 py-1 rounded-lg duration-300 ${

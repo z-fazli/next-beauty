@@ -32,20 +32,20 @@ export default function ConfirmDialog({
 
   if (!isOpen) return null;
 
-  const variantStyles = {
-    danger: {
-      icon: "bg-red-100 text-red-600",
-      button: "bg-red-600 hover:bg-red-700",
-    },
-    warning: {
-      icon: "bg-orange-100 text-orange-600",
-      button: "bg-orange-600 hover:bg-orange-700",
-    },
-    info: {
-      icon: "bg-blue-100 text-blue-600",
-      button: "bg-btn hover:opacity-90",
-    },
-  };
+ const variantStyles = {
+  danger: {
+    icon: "bg-header3 text-btn",
+    button: "bg-btn hover:bg-header",
+  },
+  warning: {
+    icon: "bg-header3 text-header",
+    button: "bg-header hover:bg-btn",
+  },
+  info: {
+    icon: "bg-btnLink1 text-btn",
+    button: "bg-btn hover:bg-header",
+  },
+};
 
   const styles = variantStyles[variant] || variantStyles.danger;
 

@@ -39,6 +39,7 @@
   @apply mx-auto px-4 w-[90%] lg:px-2.5;
 }
 @theme {
+  --breakpoint-tablet: 1100px;
   --color-primary: #fff3b0;
   --color-body: #e6ccb2;
   --color-header: #b08968;

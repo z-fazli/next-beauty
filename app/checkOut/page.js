@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/context/ToastContext";
@@ -375,10 +375,21 @@ const CheckoutContent = () => {
 };
 
 // ✅ ProtectedRoute: اگر لاگین نباشد، مودال لاگین باز می‌شود
+// ProtectedRoute: اگر لاگین نباشد، مودال لاگین باز می‌شود
 export default function CheckoutPage() {
   return (
-    <ProtectedRoute>
-      <CheckoutContent />
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <p className="font-Vazir-Medium text-zinc-600">
+            در حال بارگذاری صفحه تسویه‌حساب...
+          </p>
+        </div>
+      }
+    >
+      <ProtectedRoute>
+        <CheckoutContent />
+      </ProtectedRoute>
+    </Suspense>
   );
 }

@@ -1,12 +1,11 @@
 // app/shopping-cart/page.jsx
 "use client";
-
+import { Suspense } from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { toPersianNumber } from "@/lib/formatNumber";
 import CartItemRow from "@/components/shoppingCart/CartItemRow";
 import { MdShoppingCart } from "react-icons/md";
-import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useToast } from "@/context/ToastContext";
 
@@ -129,8 +128,16 @@ function CartContent() {
 
 export default function CartPage() {
   return (
-   <ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <p className="font-Vazir-Medium text-zinc-600">
+            در حال بارگذاری سبد خرید...
+          </p>
+        </div>
+      }
+    >
       <CartContent />
-    </ProtectedRoute>
+    </Suspense>
   );
 }

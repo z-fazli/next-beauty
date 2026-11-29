@@ -37,7 +37,6 @@ const CartItemRow = ({ product }) => {
 
   return (
     <div className="product w-full flex flex-col sm:flex-row bg-mobileMenu gap-3 p-2.5 my-2 rounded relative">
-
       {/* بج ناموجود - گوشه بالا راست */}
       {!isAvailable && (
         <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[9px] font-Vazir-Bold px-2 py-0.5 rounded-md z-10 shadow">
@@ -57,6 +56,7 @@ const CartItemRow = ({ product }) => {
             alt={product.name}
             width={72}
             height={72}
+            unoptimized
             className={`size-full object-cover transition-all duration-500 group-hover/item:scale-110 ${
               !isAvailable ? "grayscale opacity-70" : ""
             }`}
@@ -74,7 +74,7 @@ const CartItemRow = ({ product }) => {
             {product.name}
           </p>
           {product.brand && (
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5 font-Vazir-Light">
               {product.brand}
             </p>
           )}
@@ -89,7 +89,6 @@ const CartItemRow = ({ product }) => {
 
       {/* Price & Controls */}
       <div className="flex items-center justify-between sm:justify-center p-2 flex-shrink-0">
-
         {/* قیمت واحد دسکتاپ */}
         <div className="hidden sm:flex justify-center items-center text-zinc-800 gap-1 font-Vazir-Medium">
           <p>{toPersianNumber(product.price)}</p>
@@ -101,9 +100,7 @@ const CartItemRow = ({ product }) => {
 
         {/* قیمت کل */}
         <div className="flex justify-center items-center text-zinc-800 gap-1 font-Vazir-Medium sm:ml-10">
-          <p className="font-Vazir-Bold text-btn">
-            {toPersianNumber(total)}
-          </p>
+          <p className="font-Vazir-Bold text-btn">{toPersianNumber(total)}</p>
           <p className="text-xs">تومان</p>
         </div>
 

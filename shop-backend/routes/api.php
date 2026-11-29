@@ -11,12 +11,15 @@ use App\Http\Controllers\Admin\{
     TransactionController,
     ContactController,
     MessageController,
+    BlogController,
+
 };
 use App\Http\Controllers\Api\{
     PublicProductController,
     PublicCategoryController,
     PublicBrandController,
     CheckoutController,
+    PublicBlogController,
 };
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +59,12 @@ Route::get('comments', [\App\Http\Controllers\Api\CommentController::class, 'ind
     ->name('public.comments.index');
 Route::post('comments', [\App\Http\Controllers\Api\CommentController::class, 'store'])
     ->name('public.comments.store');
+    // مقالات
+Route::get('blogs', [PublicBlogController::class, 'index'])
+    ->name('public.blogs.index');
+
+Route::get('blogs/{slug}', [PublicBlogController::class, 'show'])
+    ->name('public.blogs.show');
 
 // =================================================================
 //  مسیرهای احراز هویت (Auth)
@@ -143,6 +152,14 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('transactions/{transaction}', [TransactionController::class, 'show']);
     Route::patch('transactions/{transaction}/status', [TransactionController::class, 'updateStatus']);
     Route::post('transactions/{transaction}/refund', [TransactionController::class, 'refund']);
+    // مدیریت مقالات بلاگ
+Route::get('blogs', [BlogController::class, 'index']);
+Route::post('blogs', [BlogController::class, 'store']);
+Route::get('blogs/{blog}', [BlogController::class, 'show']);
+Route::put('blogs/{blog}', [BlogController::class, 'update']);
+Route::patch('blogs/{blog}', [BlogController::class, 'update']);
+Route::delete('blogs/{blog}', [BlogController::class, 'destroy']);
+Route::post('blogs/{blog}/toggle-published', [BlogController::class, 'togglePublished']);
 
     // ✅ نظرات بلاگ (ادمین) — داخل group
     Route::get('comments', [\App\Http\Controllers\Admin\CommentController::class, 'index']);

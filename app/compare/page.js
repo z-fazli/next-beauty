@@ -1,5 +1,8 @@
 // app/compare/page.jsx
 "use client";
+
+
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import compareIcon from "@/public/images/compare.png";
@@ -8,6 +11,7 @@ import { useCompare } from "@/context/CompareContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useToast } from "@/context/ToastContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { getImageUrl } from "@/lib/api";
 
 const formatPrice = (price) =>
   new Intl.NumberFormat("fa-IR").format(price);
@@ -67,21 +71,33 @@ function CompareContent() {
   }
 
   const specs = [
-    {
-      key: "image",
-      label: "تصویر",
-      render: (p) => (
-        <div className="relative w-20 h-20 md:w-24 md:h-24 mx-auto bg-gray-50 rounded-lg overflow-hidden">
+   {
+  key: "image",
+  label: "تصویر",
+  render: (p) => {
+    const imagePath = p.image || p.main_image || p.image_url;
+    const imageSrc = imagePath ? getImageUrl(imagePath) : null;
+
+    return (
+      <div className="relative w-20 h-20 md:w-24 md:h-24 mx-auto bg-gray-50 rounded-lg overflow-hidden">
+        {imageSrc ? (
           <Image
-            src={p.image}
-            alt={p.name}
+            src={imageSrc}
+            alt={p.name || "تصویر محصول"}
             fill
             sizes="96px"
+            unoptimized
             className="object-cover rounded-xl p-2"
           />
-        </div>
-      ),
-    },
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
+            بدون تصویر
+          </div>
+        )}
+      </div>
+    );
+  },
+},
     {
       key: "brand",
       label: "برند",
@@ -290,8 +306,18 @@ function CompareContent() {
 
 export default function ComparePage() {
   return (
-    <ProtectedRoute>
-      <CompareContent />
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <p className="font-Vazir-Medium text-zinc-600">
+            در حال بارگذاری صفحه مقایسه...
+          </p>
+        </div>
+      }
+    >
+      <ProtectedRoute>
+        <CompareContent />
+      </ProtectedRoute>
+    </Suspense>
   );
 }
