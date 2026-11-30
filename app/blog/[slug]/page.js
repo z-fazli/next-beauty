@@ -1,14 +1,14 @@
 
 import Link from "next/link";
 import SingleBlog from "@/components/SingleBlog";
-import { getImageUrl } from "@/lib/api";
+import { getImageUrl, API_BASE_URL } from "@/lib/api";
 
 import almondoil from "@/public/images/almondoil.jpg";
 import arganoil from "@/public/images/arganoil.jpg";
 import cleanergel from "@/public/images/cleanergel.jpg";
 import handcream from "@/public/images/handcream.jpg";
 
-const API_URL = "http://localhost:8000/api";
+
 
 // تصاویر محلی مقالات
 const blogImages = {
@@ -21,7 +21,7 @@ const blogImages = {
 // دریافت اطلاعات یک مقاله از Laravel
 async function getBlog(slug) {
   try {
-    const res = await fetch(`${API_URL}/blogs/${slug}`, {
+    const res = await fetch(`${API_BASE_URL}/blogs/${slug}`, {
       cache: "no-store",
     });
 

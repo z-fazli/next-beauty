@@ -15,10 +15,10 @@ import instaIcon from "@/public/images/instagram.png";
 import telegramIcon from "@/public/images/telegram.png";
 import whatsappIcon from "@/public/images/whatsapp.png";
 import githubIcon from "@/public/images/github.png";
-import { getImageUrl } from "@/lib/api";
+import { getImageUrl, API_BASE_URL } from "@/lib/api";
 import IconWithBadge from "@/components/IconWithBadge";
 
-const API_URL = "http://localhost:8000/api";
+
 
 // تصاویر فعلی سایت را حفظ می‌کنیم
 const blogImages = {
@@ -43,7 +43,7 @@ function formatPersianDate(date) {
 // دریافت مقالات از Laravel
 async function getBlogs() {
   try {
-    const res = await fetch(`${API_URL}/blogs`, {
+    const res = await fetch(`${API_BASE_URL}/blogs`,{
       cache: "no-store",
     });
 
