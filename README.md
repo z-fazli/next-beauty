@@ -16,6 +16,29 @@ The platform features a Persian (Farsi) right-to-left (RTL) interface and provid
 
 This project demonstrates practical development skills in frontend development, REST API integration, state management, authentication, responsive design, and e-commerce functionality.
 
+## Screenshots
+
+### Homepage
+![Next Beauty Homepage](screenshots/homepage.png)
+
+### Shop
+![Shop Page](screenshots/shop.png)
+
+### Category Section
+![Category Section](screenshots/category-section.png)
+
+### Shopping Cart
+![Shopping Cart](screenshots/shopping-cart.png)
+
+### Checkout Process
+![Checkout Process](screenshots/checkout-process.png)
+
+### Blog Section
+![Blog Section](screenshots/blog-section.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
 ### Features
 
 #### Customer Features
